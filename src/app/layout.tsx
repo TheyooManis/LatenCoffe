@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Bebas_Neue, Geist, Geist_Mono } from "next/font/google";
-import { Toaster } from "@/components/ui/sonner";
+import { LazyToaster } from "@/components/layout/lazy-toaster";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -39,7 +39,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         {children}
         {/* Top, because every primary button sits at the bottom of the screen. */}
-        <Toaster position="top-center" />
+        <LazyToaster position="top-center" />
       </body>
     </html>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   CoffeeIcon,
@@ -26,7 +26,8 @@ import { cn, formatRupiah } from "@/lib/utils";
 /** Photos on screen before any scrolling, on a phone. */
 const EAGER_PHOTOS = 4;
 
-// Fetched right after the menu is on screen, so they never delay it.
+// Fetched once the menu and its photos are on screen (or on the first tap), so
+// they never compete with them for a weak signal.
 const ItemDialog = dynamic(
   () => import("@/features/catalog/components/item-dialog").then((m) => m.ItemDialog),
   { ssr: false },
@@ -35,6 +36,27 @@ const CartDialog = dynamic(
   () => import("@/features/catalog/components/cart-dialog").then((m) => m.CartDialog),
   { ssr: false },
 );
+
+/** True once the page has finished loading and the phone has a quiet moment. */
+function usePageSettled() {
+  const [settled, setSettled] = useState(false);
+
+  useEffect(() => {
+    let timer: number | undefined;
+    const settle = () => {
+      timer = window.setTimeout(() => setSettled(true), 300);
+    };
+    if (document.readyState === "complete") settle();
+    else window.addEventListener("load", settle, { once: true });
+
+    return () => {
+      window.removeEventListener("load", settle);
+      window.clearTimeout(timer);
+    };
+  }, []);
+
+  return settled;
+}
 
 export function MenuBrowser({
   tableToken,
@@ -51,6 +73,7 @@ export function MenuBrowser({
     line: CartLine | null;
   } | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
+  const settled = usePageSettled();
   const sections = useRef(new Map<string, HTMLElement>());
 
   const [query, setQuery] = useState("");
@@ -176,7 +199,9 @@ export function MenuBrowser({
                             <MenuImage
                               src={item.imageUrl}
                               eager={categoryIndex === 0 && itemIndex < EAGER_PHOTOS}
-                              sizes="(min-width: 1024px) 230px, (min-width: 640px) 33vw, 50vw"
+                              // Below the real 50vw on purpose: every phone then shares one
+                              // 384px copy, twice the size of the tile and half the data.
+                              sizes="(min-width: 1024px) 230px, (min-width: 640px) 33vw, 29vw"
                             />
                           ) : (
                             <span className="flex size-full items-center justify-center">
@@ -337,45 +362,49 @@ export function MenuBrowser({
         </div>
       )}
 
-      <ItemDialog
-        item={editing?.item ?? null}
-        line={editing?.line ?? null}
-        onClose={() => setEditing(null)}
-        onSubmit={handleItemSubmit}
-      />
+      {(settled || editing) && (
+        <ItemDialog
+          item={editing?.item ?? null}
+          line={editing?.line ?? null}
+          onClose={() => setEditing(null)}
+          onSubmit={handleItemSubmit}
+        />
+      )}
 
-      <CartDialog
-        open={cartOpen}
-        onOpenChange={setCartOpen}
-        tableToken={tableToken}
-        tableId={tableId}
-        entries={entries}
-        onChangeQuantity={(entry, quantity) =>
-          upsertLine({
-            replaceKey: entry.key,
-            menuItemId: entry.item.id,
-            optionIds: entry.options.map((option) => option.id),
-            quantity,
-            note: entry.note,
-          })
-        }
-        onEditEntry={(entry) => {
-          setCartOpen(false);
-          setEditing({
-            item: entry.item,
-            line: {
+      {(settled || cartOpen) && (
+        <CartDialog
+          open={cartOpen}
+          onOpenChange={setCartOpen}
+          tableToken={tableToken}
+          tableId={tableId}
+          entries={entries}
+          onChangeQuantity={(entry, quantity) =>
+            upsertLine({
+              replaceKey: entry.key,
               menuItemId: entry.item.id,
               optionIds: entry.options.map((option) => option.id),
-              quantity: entry.quantity,
+              quantity,
               note: entry.note,
-            },
-          });
-        }}
-        onOrdered={() => {
-          setCartOpen(false);
-          clear();
-        }}
-      />
+            })
+          }
+          onEditEntry={(entry) => {
+            setCartOpen(false);
+            setEditing({
+              item: entry.item,
+              line: {
+                menuItemId: entry.item.id,
+                optionIds: entry.options.map((option) => option.id),
+                quantity: entry.quantity,
+                note: entry.note,
+              },
+            });
+          }}
+          onOrdered={() => {
+            setCartOpen(false);
+            clear();
+          }}
+        />
+      )}
     </>
   );
 }

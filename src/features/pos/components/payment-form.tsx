@@ -56,9 +56,9 @@ export function PaymentForm({
         });
       }}
     >
-      <div className="flex items-baseline justify-between">
-        <span className="text-sm text-zinc-500">Total</span>
-        <span className="text-2xl font-bold tabular-nums">{formatRupiah(total)}</span>
+      <div className="flex items-center justify-between rounded-xl bg-laten-green px-4 py-3 text-laten-cream">
+        <span className="text-sm">Total</span>
+        <span className="text-3xl font-bold tabular-nums">{formatRupiah(total)}</span>
       </div>
 
       <div
@@ -109,7 +109,10 @@ export function PaymentForm({
                 key={amount}
                 type="button"
                 variant="outline"
-                className="h-10"
+                className={cn(
+                  "h-12 text-base tabular-nums",
+                  cashReceived === amount && "border-primary ring-1 ring-primary",
+                )}
                 onClick={() => setCash(String(amount))}
               >
                 {amount === total ? "Uang pas" : formatRupiah(amount)}
@@ -119,12 +122,14 @@ export function PaymentForm({
           {cash !== "" && (
             <p
               className={cn(
-                "flex items-baseline justify-between text-sm",
-                change < 0 && "text-red-700 dark:text-red-400",
+                "flex items-center justify-between rounded-xl px-4 py-3 text-sm font-medium",
+                change < 0
+                  ? "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-400"
+                  : "bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
               )}
             >
               <span>{change < 0 ? "Kurang" : "Kembalian"}</span>
-              <span className="text-xl font-bold tabular-nums">
+              <span className="text-2xl font-bold tabular-nums">
                 {formatRupiah(Math.abs(change))}
               </span>
             </p>

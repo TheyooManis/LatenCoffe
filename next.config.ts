@@ -19,6 +19,8 @@ const nextConfig: NextConfig = {
     minimumCacheTTL: 60 * 60 * 24 * 30,
     // Photos on a phone look the same at 60 and are a good deal smaller.
     qualities: [60],
+    // No 256: phones with an ordinary screen would get a blurry menu photo.
+    imageSizes: [48, 64, 96, 128, 192, 384],
   },
   // Build tools and database engines the app never uses. Without this they are
   // uploaded to Cloudflare too and the Worker hits its size limit.

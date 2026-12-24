@@ -25,9 +25,11 @@ export default async function PosPage() {
   ]);
 
   return (
-    <div className="space-y-5">
-      <h1 className="font-display text-3xl">Kasir</h1>
-      <ShiftBar shift={shift} />
+    <div className="space-y-3 md:space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <h1 className="font-display text-3xl">Kasir</h1>
+        <ShiftBar shift={shift} />
+      </div>
       <PosTerminal
         categories={categories}
         tableIds={tables.map((table) => table.id)}

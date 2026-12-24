@@ -15,7 +15,7 @@ import { Label } from "@/components/ui/label";
 import { closeShift, openShift } from "@/features/pos/actions";
 import type { OpenShiftView } from "@/features/pos/shift-service";
 import { useServerActionToast } from "@/hooks/use-server-action-toast";
-import { formatClock, formatRupiah } from "@/lib/utils";
+import { cn, formatClock, formatRupiah } from "@/lib/utils";
 
 /** Opens the cash drawer with a float, and closes it against a physical count. */
 export function ShiftBar({ shift }: { shift: OpenShiftView | null }) {
@@ -55,25 +55,30 @@ export function ShiftBar({ shift }: { shift: OpenShiftView | null }) {
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
-      {shift ? (
-        <p className="text-sm">
-          <span className="font-semibold">Kas terbuka</span>{" "}
-          <span className="text-muted-foreground">
-            sejak {formatClock(new Date(shift.openedAt))} oleh {shift.openedByName}
-          </span>
-        </p>
-      ) : (
-        <p className="text-sm">
-          <span className="font-semibold">Kas belum dibuka.</span>{" "}
-          <span className="text-muted-foreground">
-            Pembayaran tunai baru bisa diterima setelah kas dibuka.
-          </span>
-        </p>
+    <div
+      className={cn(
+        "flex items-center justify-between gap-3 rounded-xl border py-1.5 pr-1.5 pl-3 max-md:w-full",
+        shift ? "border-border bg-card" : "border-amber-300 bg-amber-50 dark:bg-amber-950/40",
       )}
+    >
+      <p className="text-sm leading-snug">
+        <span
+          aria-hidden
+          className={cn(
+            "mr-2 inline-block size-2.5 rounded-full",
+            shift ? "bg-emerald-500" : "bg-amber-500",
+          )}
+        />
+        <span className="font-semibold">{shift ? "Kas terbuka" : "Kas belum dibuka."}</span>{" "}
+        <span className="text-muted-foreground">
+          {shift
+            ? `sejak ${formatClock(new Date(shift.openedAt))} oleh ${shift.openedByName}`
+            : "Tunai belum bisa diterima."}
+        </span>
+      </p>
       <Button
         variant={shift ? "outline" : "default"}
-        className="h-10"
+        className="h-10 px-4"
         onClick={() => setOpen(true)}
       >
         {shift ? "Tutup kas" : "Buka kas"}

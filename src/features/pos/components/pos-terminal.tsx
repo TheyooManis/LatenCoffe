@@ -1,8 +1,15 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2Icon, PrinterIcon, SearchIcon } from "lucide-react";
+import {
+  CheckCircle2Icon,
+  CoffeeIcon,
+  PrinterIcon,
+  SearchIcon,
+  ShoppingBagIcon,
+} from "lucide-react";
+import { MenuImage } from "@/components/menu-image";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,7 +19,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   cartTotals,
   resolveCartEntries,
@@ -26,11 +32,10 @@ import { useCart } from "@/features/catalog/use-cart";
 import type { PaymentInput, PlacedOrder } from "@/features/orders/order-service";
 import { createPosOrder } from "@/features/pos/actions";
 import { PaymentForm } from "@/features/pos/components/payment-form";
+import { PlacePicker, TAKEAWAY } from "@/features/pos/components/place-picker";
 import { useRequestId } from "@/hooks/use-request-id";
 import { useServerActionToast } from "@/hooks/use-server-action-toast";
-import { cn, formatRupiah } from "@/lib/utils";
-
-const TAKEAWAY = "";
+import { cn, formatRupiah, placeLabel } from "@/lib/utils";
 
 export function PosTerminal({
   categories,
@@ -50,7 +55,7 @@ export function PosTerminal({
     item: MenuItemView;
     entry: CartEntry | null;
   } | null>(null);
-  const [table, setTable] = useState(TAKEAWAY);
+  const [table, setTable] = useState<number | null>(TAKEAWAY);
   const [customerName, setCustomerName] = useState("");
   const [note, setNote] = useState("");
   const [isPaying, setIsPaying] = useState(false);
@@ -58,12 +63,28 @@ export function PosTerminal({
   const { isPending, run } = useServerActionToast();
   const requestId = useRequestId();
   const cartRef = useRef<HTMLElement>(null);
+  const [cartInView, setCartInView] = useState(false);
+
+  useEffect(() => {
+    if (!cartRef.current) return;
+    // The bottom strip is where the shortcut to the cart itself would cover it.
+    const observer = new IntersectionObserver(
+      ([cart]) => setCartInView(cart.isIntersecting),
+      { rootMargin: "0px 0px -140px" },
+    );
+    observer.observe(cartRef.current);
+    return () => observer.disconnect();
+  }, []);
 
   const entries = useMemo(
     () => resolveCartEntries(lines, categories),
     [lines, categories],
   );
   const { quantity: totalQuantity, amount: totalAmount } = cartTotals(entries);
+  const quantityByItem = new Map<string, number>();
+  for (const { item, quantity } of entries) {
+    quantityByItem.set(item.id, (quantityByItem.get(item.id) ?? 0) + quantity);
+  }
   const items = searchCatalog(
     categories.filter((c) => categoryId === null || c.id === categoryId),
     query,
@@ -79,7 +100,7 @@ export function PosTerminal({
 
   function handlePayment(payment: PaymentInput) {
     const order = {
-      tableId: table === TAKEAWAY ? null : Number(table),
+      tableId: table,
       customerName,
       note,
       lines: toOrderLines(entries),
@@ -105,36 +126,39 @@ export function PosTerminal({
 
   return (
     <div className="gap-4 md:grid md:grid-cols-[1fr_300px] md:items-start lg:gap-6 lg:grid-cols-[1fr_360px]">
-      <section className="min-w-0 space-y-4">
-        <div className="relative">
-          <SearchIcon className="pointer-events-none absolute top-3.5 left-3 size-4 text-muted-foreground" />
-          <Input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Cari menu"
-            aria-label="Cari menu"
-            className="h-11 bg-card pl-9"
-          />
-        </div>
+      <section aria-label="Menu" className="min-w-0">
+        {/* Stays in reach while scrolling, except on a phone held sideways. */}
+        <div className="sticky top-14 z-20 -mx-4 space-y-3 bg-background px-4 py-3 md:mx-0 md:-mt-3 md:px-0 [@media(max-height:500px)]:static">
+          <div className="relative">
+            <SearchIcon className="pointer-events-none absolute top-3.5 left-3 size-4 text-muted-foreground" />
+            <Input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Cari menu"
+              aria-label="Cari menu"
+              className="h-11 bg-card pl-9"
+            />
+          </div>
 
-        <div className="flex gap-2 overflow-x-auto pb-1">
-          {[{ id: null, name: "Semua" }, ...categories].map((category) => (
-            <button
-              key={category.id ?? "all"}
-              type="button"
-              aria-pressed={categoryId === category.id}
-              onClick={() => setCategoryId(category.id)}
-              className={cn(
-                "h-10 shrink-0 rounded-full border px-4 text-sm font-medium",
-                categoryId === category.id
-                  ? "border-transparent bg-primary text-primary-foreground"
-                  : "border-border bg-card hover:bg-muted",
-              )}
-            >
-              {category.name}
-            </button>
-          ))}
+          <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {[{ id: null, name: "Semua" }, ...categories].map((category) => (
+              <button
+                key={category.id ?? "all"}
+                type="button"
+                aria-pressed={categoryId === category.id}
+                onClick={() => setCategoryId(category.id)}
+                className={cn(
+                  "h-10 shrink-0 rounded-full border px-4 text-sm font-medium",
+                  categoryId === category.id
+                    ? "border-transparent bg-primary text-primary-foreground"
+                    : "border-border bg-card hover:bg-muted",
+                )}
+              >
+                {category.name}
+              </button>
+            ))}
+          </div>
         </div>
 
         {items.length === 0 ? (
@@ -144,74 +168,94 @@ export function PosTerminal({
               : "Tidak ada menu yang cocok."}
           </p>
         ) : (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-            {items.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => pick(item)}
-                className="flex min-h-24 flex-col justify-between rounded-xl border border-border bg-card p-3 text-left hover:border-primary active:bg-muted"
-              >
-                <span className="text-sm leading-snug font-semibold">{item.name}</span>
-                <span className="mt-2 text-sm text-muted-foreground tabular-nums">
-                  {formatRupiah(item.price)}
-                </span>
-              </button>
-            ))}
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            {items.map((item) => {
+              const quantity = quantityByItem.get(item.id) ?? 0;
+
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => pick(item)}
+                  className={cn(
+                    "flex min-h-20 overflow-hidden rounded-xl border bg-card text-left transition-colors hover:border-primary active:bg-muted",
+                    quantity > 0 ? "border-primary ring-1 ring-primary" : "border-border",
+                  )}
+                >
+                  <span className="relative w-14 shrink-0 bg-muted lg:w-20">
+                    {item.imageUrl ? (
+                      <MenuImage src={item.imageUrl} sizes="64px" />
+                    ) : (
+                      <span className="flex size-full items-center justify-center">
+                        <CoffeeIcon className="size-5 text-zinc-400" />
+                      </span>
+                    )}
+                    {quantity > 0 && (
+                      <span className="absolute top-1.5 left-1.5 flex h-7 min-w-7 items-center justify-center rounded-full bg-laten-mustard px-1.5 text-sm font-bold text-zinc-900 tabular-nums">
+                        {quantity}
+                      </span>
+                    )}
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col justify-between gap-1.5 p-2 lg:p-3">
+                    <span className="text-sm leading-snug font-semibold break-words">
+                      {item.name}
+                    </span>
+                    <span className="text-sm text-muted-foreground tabular-nums">
+                      {formatRupiah(item.price)}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
           </div>
         )}
       </section>
 
+      {/* Only the list scrolls: the total and the pay button never leave the screen. */}
       <section
         ref={cartRef}
         aria-label="Pesanan"
-        className="mt-6 scroll-mt-20 space-y-4 rounded-xl border border-border bg-card p-4 md:sticky md:top-20 md:mt-0"
+        className="mt-6 flex scroll-mt-20 flex-col overflow-hidden rounded-xl border border-border bg-card md:sticky md:top-20 md:mt-0 md:max-h-[calc(100dvh-15.5rem)] lg:max-h-[calc(100dvh-11.5rem)] [@media(max-height:500px)]:static [@media(max-height:500px)]:max-h-none"
       >
-        <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="pos-table">Untuk</Label>
-            <select
-              id="pos-table"
-              value={table}
-              onChange={(event) => setTable(event.target.value)}
-              className="h-10 w-full rounded-lg border border-input bg-transparent px-2 text-base md:text-sm"
-            >
-              <option value={TAKEAWAY}>Bawa pulang</option>
-              {tableIds.map((id) => (
-                <option key={id} value={id}>
-                  Meja {id}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="pos-name">Nama (opsional)</Label>
-            <Input
-              id="pos-name"
-              value={customerName}
-              maxLength={40}
-              autoComplete="off"
-              onChange={(event) => setCustomerName(event.target.value)}
-              className="h-10"
-            />
-          </div>
+        <div className="flex h-14 shrink-0 items-center justify-between gap-2 px-4">
+          <h2 className="font-display text-2xl">Pesanan</h2>
+          {entries.length > 0 && (
+            <Button variant="ghost" className="-mr-2 h-10 text-muted-foreground" onClick={clear}>
+              Kosongkan
+            </Button>
+          )}
+        </div>
+
+        <div className="shrink-0 space-y-2 px-4 pb-4">
+          <PlacePicker tableIds={tableIds} value={table} onChange={setTable} />
+          <Input
+            id="pos-name"
+            value={customerName}
+            maxLength={40}
+            autoComplete="off"
+            placeholder="Nama pelanggan (opsional)"
+            aria-label="Nama pelanggan (opsional)"
+            onChange={(event) => setCustomerName(event.target.value)}
+            className="h-11"
+          />
         </div>
 
         {entries.length === 0 ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">
+          <div className="border-t border-border px-4 py-10 text-center text-sm text-muted-foreground">
+            <ShoppingBagIcon className="mx-auto mb-2 size-7 text-zinc-400" />
             Ketuk menu untuk menambahkannya ke pesanan.
-          </p>
+          </div>
         ) : (
           <>
-            <ul className="divide-y divide-border md:max-h-[40vh] md:overflow-y-auto">
+            <ul className="min-h-24 flex-1 divide-y divide-border overflow-y-auto border-t border-border px-4">
               {entries.map((entry) => (
-                <li key={entry.key} className="flex items-start justify-between gap-2 py-2.5">
+                <li key={entry.key} className="flex items-start justify-between gap-2 py-3">
                   <button
                     type="button"
                     className="min-w-0 flex-1 text-left"
                     onClick={() => setEditing({ item: entry.item, entry })}
                   >
-                    <span className="block text-sm font-medium">{entry.item.name}</span>
+                    <span className="block text-sm font-semibold">{entry.item.name}</span>
                     {entry.options.length > 0 && (
                       <span className="block text-xs text-muted-foreground">
                         {entry.options.map((option) => option.name).join(", ")}
@@ -243,30 +287,31 @@ export function PosTerminal({
               ))}
             </ul>
 
-            <Input
-              value={note}
-              maxLength={200}
-              onChange={(event) => setNote(event.target.value)}
-              placeholder="Catatan pesanan (opsional)"
-              aria-label="Catatan pesanan"
-              className="h-10"
-            />
-
-            <Button className="h-14 w-full justify-between px-4 text-base" onClick={() => setIsPaying(true)}>
-              <span>Bayar</span>
-              <span className="text-lg font-bold tabular-nums">
-                {formatRupiah(totalAmount)}
-              </span>
-            </Button>
-            <Button variant="ghost" className="h-9 w-full" onClick={clear}>
-              Kosongkan
-            </Button>
+            <div className="shrink-0 space-y-3 border-t border-border p-4">
+              <Input
+                value={note}
+                maxLength={200}
+                onChange={(event) => setNote(event.target.value)}
+                placeholder="Catatan pesanan (opsional)"
+                aria-label="Catatan pesanan"
+                className="h-11"
+              />
+              <Button
+                className="h-14 w-full justify-between rounded-xl px-4 text-base"
+                onClick={() => setIsPaying(true)}
+              >
+                <span>Bayar {totalQuantity} item</span>
+                <span className="text-xl font-bold tabular-nums">
+                  {formatRupiah(totalAmount)}
+                </span>
+              </Button>
+            </div>
           </>
         )}
       </section>
 
       {/* On phones the cart sits below the menu, so keep the way there in reach. */}
-      {totalQuantity > 0 && (
+      {totalQuantity > 0 && !cartInView && (
         <Button
           className="fixed inset-x-4 bottom-20 z-30 h-12 justify-between px-4 text-base shadow-lg md:hidden"
           onClick={() => cartRef.current?.scrollIntoView({ behavior: "smooth" })}
@@ -277,6 +322,7 @@ export function PosTerminal({
       )}
 
       <ItemDialog
+        compact
         item={editing?.item ?? null}
         line={
           editing?.entry
@@ -308,7 +354,7 @@ export function PosTerminal({
           <DialogHeader>
             <DialogTitle>Pembayaran</DialogTitle>
             <DialogDescription>
-              {table === TAKEAWAY ? "Bawa pulang" : `Meja ${table}`}, {totalQuantity} item
+              {placeLabel(table)}, {totalQuantity} item
             </DialogDescription>
           </DialogHeader>
           <PaymentForm
@@ -331,9 +377,9 @@ export function PosTerminal({
                 Antrian #{completed.queueNumber} tersimpan
               </DialogTitle>
               {completed.cashReceived !== null && (
-                <div>
+                <div className="rounded-xl bg-muted py-4">
                   <p className="text-sm text-muted-foreground">Kembalian</p>
-                  <p className="text-3xl font-bold tabular-nums">
+                  <p className="text-4xl font-bold tabular-nums">
                     {formatRupiah(completed.cashReceived - completed.totalAmount)}
                   </p>
                 </div>

@@ -41,9 +41,12 @@ function groupHint(group: MenuOptionGroupView) {
 export function ItemDialog({
   item,
   line,
+  compact = false,
   onClose,
   onSubmit,
 }: {
+  /** For staff, who know the menu: straight to the choices, no photo or story. */
+  compact?: boolean;
   item: MenuItemView | null;
   /** The cart row being edited, or null when adding fresh. */
   line: CartLine | null;
@@ -64,6 +67,7 @@ export function ItemDialog({
             key={`${item.id}:${line?.optionIds.join(",") ?? "new"}`}
             item={item}
             line={line}
+            compact={compact}
             onSubmit={onSubmit}
           />
         )}
@@ -100,10 +104,12 @@ function initialSelection(item: MenuItemView, line: CartLine | null) {
 function ItemForm({
   item,
   line,
+  compact,
   onSubmit,
 }: {
   item: MenuItemView;
   line: CartLine | null;
+  compact: boolean;
   onSubmit: (
     optionIds: string[],
     quantity: number,
@@ -147,7 +153,7 @@ function ItemForm({
 
   return (
     <div className="min-w-0 space-y-4">
-      {item.imageUrl && (
+      {!compact && item.imageUrl && (
         <div className="relative -mx-4 -mt-4 aspect-square max-h-[48dvh] w-[calc(100%+2rem)] overflow-hidden rounded-t-xl bg-muted">
           <MenuImage
             src={item.imageUrl}
@@ -161,18 +167,18 @@ function ItemForm({
         <DialogTitle className="pr-8 font-display text-3xl">
           {item.name}
         </DialogTitle>
-        {item.isFeatured && (
+        {!compact && item.isFeatured && (
           <p className="flex items-center gap-1 text-sm font-medium text-amber-700 dark:text-amber-400">
             <StarIcon className="size-4 fill-current" />
             Menu favorit
           </p>
         )}
-        {item.description && (
+        {!compact && item.description && (
           <DialogDescription>{item.description}</DialogDescription>
         )}
       </DialogHeader>
 
-      {(item.ingredients || item.servingInfo) && (
+      {!compact && (item.ingredients || item.servingInfo) && (
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
           {item.ingredients && (
             <>

@@ -18,20 +18,19 @@ export default async function TableMenuPage({
 
   // The URL carries the token, never the table number, so nobody can order for
   // another table by editing the address bar.
-  const table = await prisma.table.findUnique({
-    where: { qrToken },
-    select: { id: true, isActive: true },
-  });
-  if (!table?.isActive) notFound();
-
-  const [menu, activeOrders] = await Promise.all([
+  const [table, menu, activeOrders] = await Promise.all([
+    prisma.table.findUnique({
+      where: { qrToken },
+      select: { id: true, isActive: true },
+    }),
     getCatalog(),
     prisma.order.findMany({
-      where: { tableId: table.id, status: { in: ["DITERIMA", "DIPROSES"] } },
+      where: { table: { qrToken }, status: { in: ["DITERIMA", "DIPROSES"] } },
       orderBy: { createdAt: "desc" },
       select: { id: true, queueNumber: true, status: true },
     }),
   ]);
+  if (!table?.isActive) notFound();
 
   return (
     <>
