@@ -39,6 +39,11 @@ function config() {
   return { baseUrl, serviceKey, bucket };
 }
 
+/** Newer Supabase keys (sb_secret_...) are refused without the apikey header. */
+function authHeaders(serviceKey: string) {
+  return { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` };
+}
+
 /** Public URL of an object, matching Supabase's public-bucket URL shape. */
 function publicUrlFor(baseUrl: string, bucket: string, path: string) {
   return `${baseUrl}/storage/v1/object/public/${bucket}/${path}`;
@@ -87,7 +92,7 @@ export async function createSignedImageUpload(contentType: string) {
     {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${serviceKey}`,
+        ...authHeaders(serviceKey),
         "Content-Type": "application/json",
       },
       body: "{}",
@@ -118,6 +123,6 @@ export async function deleteStoredImage(publicUrl: string) {
 
   await fetch(`${baseUrl}/storage/v1/object/${bucket}/${path}`, {
     method: "DELETE",
-    headers: { Authorization: `Bearer ${serviceKey}` },
+    headers: authHeaders(serviceKey),
   });
 }

@@ -1,19 +1,25 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "latencoffee",
+  "name": "latencoffe",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "services": [
     // Must match "name" above.
-    { "binding": "WORKER_SELF_REFERENCE", "service": "latencoffee" }
+    { "binding": "WORKER_SELF_REFERENCE", "service": "latencoffe" }
   ],
   // Resizes menu photos for phones.
   "images": { "binding": "IMAGES" },
   // Run close to the Supabase database instead of close to the visitor.
   "placement": { "mode": "smart" },
   "observability": { "enabled": true },
-  // Variables and secrets are managed in the Cloudflare dashboard.
+  // Only reachable through the shop's own domain, as set in the dashboard.
+  "workers_dev": false,
+  "preview_urls": false,
+  // This file is public: never put keys or passwords here. Those are stored as
+  // type Secret in the Cloudflare dashboard, which also keeps them out of the
+  // build log.
+  "vars": { "NEXTAUTH_URL": "https://latencoffe.theosondakh.xyz" },
   "keep_vars": true
 }

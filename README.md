@@ -26,7 +26,7 @@ database dan gambar tetap di Supabase. Pengaturannya ada di `wrangler.jsonc` dan
 `open-next.config.ts`.
 
 1. Di dashboard Cloudflare: **Workers & Pages > Create > Import a repository**,
-   lalu pilih repo ini. Nama Worker harus `latencoffee`, sama dengan
+   lalu pilih repo ini. Nama Worker harus `latencoffe`, sama dengan
    `wrangler.jsonc`.
 2. Build command: `npx opennextjs-cloudflare build`
 3. Deploy command: `npx opennextjs-cloudflare deploy`
@@ -34,7 +34,8 @@ database dan gambar tetap di Supabase. Pengaturannya ada di `wrangler.jsonc` dan
 5. Setelah Worker ada, isi **Settings > Variables and Secrets**. Jenis *Secret*:
    `DATABASE_URL`, `DIRECT_DATABASE_URL`, `AUTH_SECRET`,
    `SUPABASE_SERVICE_ROLE_KEY`. Jenis *Text*: `SUPABASE_URL`,
-   `AUTH_TRUST_HOST` (`true`), `NEXTAUTH_URL` dan `APP_URL` (alamat online).
+   `AUTH_TRUST_HOST` (`true`), `APP_URL` (alamat online). `NEXTAUTH_URL` sudah ada
+   di `wrangler.jsonc`. Kunci berjenis *Text* akan tercetak di log deploy.
 6. **Settings > Domains & Routes** untuk memasang domain sendiri.
 
 Paket gratis membatasi 10 ms CPU per permintaan, sedangkan memeriksa kata sandi
