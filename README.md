@@ -38,6 +38,9 @@ database dan gambar tetap di Supabase. Pengaturannya ada di `wrangler.jsonc` dan
    di `wrangler.jsonc`. Kunci berjenis *Text* akan tercetak di log deploy.
 6. **Settings > Domains & Routes** untuk memasang domain sendiri.
 
+Aplikasi dijalankan di dekat database (Seoul) lewat `placement` di
+`wrangler.jsonc`. Kalau proyek Supabase pindah wilayah, ubah juga di sana.
+
 Paket gratis membatasi 10 ms CPU per permintaan, sedangkan memeriksa kata sandi
 saat login butuh sekitar 70 ms. Pakai paket Workers Paid.
 

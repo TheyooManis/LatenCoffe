@@ -11,6 +11,8 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  // Only on receipts and the VA number; loaded there when needed.
+  preload: false,
 });
 
 const bebasNeue = Bebas_Neue({

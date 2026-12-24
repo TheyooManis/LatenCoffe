@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "latencoffe",
-  "main": ".open-next/worker.js",
+  "main": "worker.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
@@ -11,8 +11,9 @@
   ],
   // Resizes menu photos for phones.
   "images": { "binding": "IMAGES" },
-  // Run close to the Supabase database instead of close to the visitor.
-  "placement": { "mode": "smart" },
+  // Run next to the Supabase database (Seoul). A page asks it many questions but
+  // travels to the visitor only once. Change this if the database ever moves.
+  "placement": { "region": "aws:ap-northeast-2" },
   "observability": { "enabled": true },
   // Only reachable through the shop's own domain, as set in the dashboard.
   "workers_dev": false,

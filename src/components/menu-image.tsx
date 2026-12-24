@@ -14,11 +14,14 @@ export function MenuImage({
   src,
   alt = "",
   sizes,
+  eager = false,
   className,
 }: {
   src: string;
   alt?: string;
   sizes: string;
+  /** For photos visible right away, so they do not wait for the page to settle. */
+  eager?: boolean;
   className?: string;
 }) {
   return (
@@ -27,6 +30,9 @@ export function MenuImage({
       alt={alt}
       fill
       sizes={sizes}
+      quality={60}
+      loading={eager ? "eager" : "lazy"}
+      fetchPriority={eager ? "high" : undefined}
       unoptimized={!OPTIMIZABLE_PREFIX || !src.startsWith(OPTIMIZABLE_PREFIX)}
       className={cn("object-cover", className)}
     />

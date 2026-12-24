@@ -1,6 +1,7 @@
 "use client";
 
 import { useDeferredValue, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   CoffeeIcon,
   PlusIcon,
@@ -12,8 +13,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Wordmark } from "@/components/layout/brand";
 import { MenuImage } from "@/components/menu-image";
-import { ItemDialog } from "@/features/catalog/components/item-dialog";
-import { CartDialog } from "@/features/catalog/components/cart-dialog";
 import { useCart } from "@/features/catalog/use-cart";
 import { lineKeyOf, type CartLine } from "@/features/catalog/cart";
 import {
@@ -23,6 +22,19 @@ import {
 } from "@/features/catalog/cart-entries";
 import type { MenuCategory, MenuItemView } from "@/features/catalog/types";
 import { cn, formatRupiah } from "@/lib/utils";
+
+/** Photos on screen before any scrolling, on a phone. */
+const EAGER_PHOTOS = 4;
+
+// Fetched right after the menu is on screen, so they never delay it.
+const ItemDialog = dynamic(
+  () => import("@/features/catalog/components/item-dialog").then((m) => m.ItemDialog),
+  { ssr: false },
+);
+const CartDialog = dynamic(
+  () => import("@/features/catalog/components/cart-dialog").then((m) => m.CartDialog),
+  { ssr: false },
+);
 
 export function MenuBrowser({
   tableToken,
@@ -135,7 +147,7 @@ export function MenuBrowser({
               Tidak ada menu yang cocok dengan &quot;{query}&quot;.
             </p>
           ) : (
-            visible.map((category) => (
+            visible.map((category, categoryIndex) => (
               <section
                 key={category.id}
                 ref={(node) => {
@@ -149,7 +161,7 @@ export function MenuBrowser({
                 </h2>
 
                 <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3">
-                  {category.items.map((item) => {
+                  {category.items.map((item, itemIndex) => {
                     const quantity = quantityByItem.get(item.id) ?? 0;
 
                     return (
@@ -163,6 +175,7 @@ export function MenuBrowser({
                           {item.imageUrl ? (
                             <MenuImage
                               src={item.imageUrl}
+                              eager={categoryIndex === 0 && itemIndex < EAGER_PHOTOS}
                               sizes="(min-width: 1024px) 230px, (min-width: 640px) 33vw, 50vw"
                             />
                           ) : (
