@@ -1,36 +1,86 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Laten Coffee Shop: menu digital & POS
 
-## Getting Started
+Pelanggan scan QR di meja, memesan, dan membayar. Kasir menerima pesanan itu
+secara langsung, juga bisa mencatat pesanan sendiri. Owner memantau penjualan.
 
-First, run the development server:
+Latar belakang bisnis dan prinsip produk ada di [CLAUDE.md](CLAUDE.md).
+
+## Menjalankan
 
 ```bash
+npm install
+cp .env.example .env        # lalu isi nilainya
+npx prisma migrate deploy   # membuat/memperbarui tabel
+npx prisma generate
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Data awal (akun, 10 meja, contoh menu) diisi dengan `npx prisma db seed`, yang
+memerlukan [Bun](https://bun.sh). Ganti kata sandi akun contoh sebelum dipakai
+(lingkaran inisial di kanan atas, lalu "Profil & kata sandi").
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Menjalankan di Cloudflare Workers & Pages
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Aplikasi berjalan di Workers lewat [OpenNext](https://opennext.js.org/cloudflare);
+database dan gambar tetap di Supabase. Pengaturannya ada di `wrangler.jsonc` dan
+`open-next.config.ts`.
 
-## Learn More
+1. Di dashboard Cloudflare: **Workers & Pages > Create > Import a repository**,
+   lalu pilih repo ini. Nama Worker harus `latencoffee`, sama dengan
+   `wrangler.jsonc`.
+2. Build command: `npx opennextjs-cloudflare build`
+3. Deploy command: `npx opennextjs-cloudflare deploy`
+4. Build variables: `SUPABASE_URL`. Tanpa ini foto menu tidak dikecilkan untuk HP.
+5. Setelah Worker ada, isi **Settings > Variables and Secrets**. Jenis *Secret*:
+   `DATABASE_URL`, `DIRECT_DATABASE_URL`, `AUTH_SECRET`,
+   `SUPABASE_SERVICE_ROLE_KEY`. Jenis *Text*: `SUPABASE_URL`,
+   `AUTH_TRUST_HOST` (`true`), `NEXTAUTH_URL` dan `APP_URL` (alamat online).
+6. **Settings > Domains & Routes** untuk memasang domain sendiri.
 
-To learn more about Next.js, take a look at the following resources:
+Paket gratis membatasi 10 ms CPU per permintaan, sedangkan memeriksa kata sandi
+saat login butuh sekitar 70 ms. Pakai paket Workers Paid.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Migrasi database tidak ikut berjalan saat deploy; jalankan
+`npx prisma migrate deploy` sendiri sebelum merilis perubahan skema.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+`npm run preview` mencoba versi Workers di komputer sendiri. Jangan deploy dari
+komputer yang punya `.env`: isinya ikut tertanam di berkas Worker. Build di
+Windows juga butuh Developer Mode atau WSL.
+## Halaman
 
-## Deploy on Vercel
+| Alamat | Untuk | Isi |
+|---|---|---|
+| `/meja/[token]` | Pelanggan | Katalog, detail produk, keranjang |
+| `/meja/[token]/pesanan/[id]` | Pelanggan | Nomor antrian, QRIS, status |
+| `/dashboard` | Kasir, owner | Ringkasan; grafik dan Excel khusus owner |
+| `/dashboard/kasir` | Kasir, owner | POS, buka dan tutup kas |
+| `/dashboard/orders` | Kasir, owner | Papan pesanan |
+| `/dashboard/transaksi` | Kasir, owner | Riwayat; tanggal lampau dan refund khusus owner |
+| `/dashboard/struk/[id]` | Kasir, owner | Struk siap cetak (58/80 mm) |
+| `/dashboard/menu` | Kasir, owner | Kasir: tandai tersedia/habis; owner: tambah, ubah, hapus menu |
+| `/dashboard/meja` | Kasir, owner | Meja dan QR |
+| `/dashboard/pengaturan` | Owner | Unggah QRIS, isi struk |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Struktur folder
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+prisma/              skema, migrasi, seed
+public/sw.js         notifikasi sistem untuk HP
+src/
+  app/               hanya rute: halaman dan API
+  features/          satu folder per bidang: aksi server, query, komponennya
+    auth/  catalog/  menu/  orders/  pos/  reports/  settings/  tables/
+  components/ui/     komponen dasar (shadcn)
+  components/layout/ navigasi dashboard
+  hooks/  lib/       dipakai lintas fitur
+  proxy.ts           penjaga rute dashboard
+```
+
+## Aturan yang perlu diketahui
+
+- **Penjualan** adalah pesanan yang sudah dibayar dan tidak dibatalkan, dihitung
+  pada tanggal bayarnya (`src/features/reports/sales-filter.ts`).
+- **Pesanan harus lunas** sebelum bisa diproses.
+- **Tunai** hanya bisa diterima saat kas terbuka.
+- Pesan kesalahan untuk pengguna dilempar sebagai `UserError` di dalam
+  `runAction`. `Error` biasa disamarkan Next.js di production.

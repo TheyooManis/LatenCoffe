@@ -1,0 +1,190 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  /* Laten Coffee & Foods, Pakowa: the green and cream of the shop's Instagram,
+     the mustard cap and orange-red lettering of the mascot on its cups. */
+  --color-laten-green: #12392e;
+  --color-laten-cream: #f7f1e1;
+  --color-laten-mustard: #f4b23c;
+  --color-laten-red: #c93f17;
+
+  /* Tailwind's own scales, retuned so every existing zinc/amber/emerald class
+     belongs to the same palette. */
+  --color-zinc-50: #faf7ef;
+  --color-zinc-100: #f2ecdd;
+  --color-zinc-200: #e5dcc8;
+  --color-zinc-300: #cfc4ab;
+  --color-zinc-400: #8f8672;
+  --color-zinc-500: #6b6453;
+  --color-zinc-600: #545044;
+  --color-zinc-700: #3d3d34;
+  --color-zinc-800: #26332c;
+  --color-zinc-900: #16241e;
+  --color-zinc-950: #0e1814;
+  --color-amber-50: #fff7e6;
+  --color-amber-100: #fdebc4;
+  --color-amber-200: #fad98f;
+  --color-amber-300: #f7c55c;
+  --color-amber-400: #f4b23c;
+  --color-amber-500: #e89a22;
+  --color-amber-600: #b8690b;
+  --color-amber-700: #935108;
+  --color-amber-800: #744009;
+  --color-amber-900: #59320f;
+  --color-amber-950: #371e07;
+  --color-emerald-50: #eaf5f1;
+  --color-emerald-100: #d0e8e0;
+  --color-emerald-200: #a5d2c4;
+  --color-emerald-300: #74b7a4;
+  --color-emerald-400: #4a9a85;
+  --color-emerald-500: #2e8470;
+  --color-emerald-600: #1f6a59;
+  --color-emerald-700: #195648;
+  --color-emerald-800: #15463a;
+  --color-emerald-900: #12392e;
+  --color-emerald-950: #0a231c;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  --background: #fbf7ec;
+  --foreground: #16241e;
+  --card: #ffffff;
+  --card-foreground: #16241e;
+  --popover: #ffffff;
+  --popover-foreground: #16241e;
+  --primary: #12392e;
+  --primary-foreground: #f7f1e1;
+  --secondary: #f2ecdd;
+  --secondary-foreground: #16241e;
+  --muted: #f2ecdd;
+  --muted-foreground: #6b6453;
+  --accent: #f2ecdd;
+  --accent-foreground: #16241e;
+  --destructive: #c62828;
+  --border: #e5dcc8;
+  --input: #cfc4ab;
+  --ring: #2e8470;
+  --chart-1: #12392e;
+  --chart-2: #f4b23c;
+  --chart-3: #c93f17;
+  --chart-4: #4a9a85;
+  --chart-5: #8f8672;
+  --radius: 0.625rem;
+  --sidebar: #fbf7ec;
+  --sidebar-foreground: #16241e;
+  --sidebar-primary: #12392e;
+  --sidebar-primary-foreground: #f7f1e1;
+  --sidebar-accent: #f2ecdd;
+  --sidebar-accent-foreground: #16241e;
+  --sidebar-border: #e5dcc8;
+  --sidebar-ring: #2e8470;
+}
+
+.dark {
+  --background: #0e1814;
+  --foreground: #f7f1e1;
+  --card: #16241e;
+  --card-foreground: #f7f1e1;
+  --popover: #16241e;
+  --popover-foreground: #f7f1e1;
+  --primary: #f4b23c;
+  --primary-foreground: #16241e;
+  --secondary: #26332c;
+  --secondary-foreground: #f7f1e1;
+  --muted: #26332c;
+  --muted-foreground: #cfc4ab;
+  --accent: #26332c;
+  --accent-foreground: #f7f1e1;
+  --destructive: #ef6a5a;
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: #f4b23c;
+  --chart-1: #74b7a4;
+  --chart-2: #f4b23c;
+  --chart-3: #e8683f;
+  --chart-4: #4a9a85;
+  --chart-5: #cfc4ab;
+  --sidebar: #16241e;
+  --sidebar-foreground: #f7f1e1;
+  --sidebar-primary: #f4b23c;
+  --sidebar-primary-foreground: #16241e;
+  --sidebar-accent: #26332c;
+  --sidebar-accent-foreground: #f7f1e1;
+  --sidebar-border: oklch(1 0 0 / 12%);
+  --sidebar-ring: #f4b23c;
+}
+
+/* Condensed capitals like the lettering on the cups. One weight only, so it must
+   never be combined with a font-weight class (the browser would fake a bold). */
+@utility font-display {
+  font-family: var(--font-bebas-neue), var(--font-geist-sans), sans-serif;
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+/* Carries a band's background to both screen edges from inside a centred
+   column. Set --bleed to the same colour as the background. */
+@utility full-bleed {
+  box-shadow: 0 0 0 100vmax var(--bleed);
+  clip-path: inset(0 -100vmax);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}

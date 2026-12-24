@@ -1,5 +1,5 @@
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "../lib/generated/prisma/client";
+import { PrismaClient } from "../src/lib/generated/prisma-node/client";
 import bcrypt from "bcryptjs";
 
 const connectionString =
@@ -203,6 +203,7 @@ async function seedOrders() {
         status: draft.status,
         paymentMethod: draft.paymentMethod,
         paymentStatus: draft.paymentStatus,
+        paidAt: draft.paymentStatus === "SUDAH_BAYAR" ? new Date() : null,
         totalAmount,
         items: {
           create: draft.lines.map((line) => ({
